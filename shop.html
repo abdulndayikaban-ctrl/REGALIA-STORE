@@ -134,8 +134,18 @@ let fallbackProducts=[];
 let products=[...fallbackProducts];
 async function loadProductsFromR2(){
   try{
-        // Live first - R2 only, no local first
-    const r=await fetch(R2_WORKER_URL+'/products.json?shopId='+SHOP_ID+'&v='+Date.now());
+    const r=await fetch('/api/products?shop_id='+SHOP_ID+'&v='+Date.now());
+    if(r.ok){
+      const d=await r.json();
+      if(Array.isArray(d)&&d.length){
+        const parsed=d.map(p=>{return {id:String(p.id),name:p.name,price:Number(p.price||0),category:p.category||'Cap',cat:p.category||'Cap',desc:p.description||'',photo:p.image||p.image_url||'',stock:Number(p.stock||0),colors:['Black'],imagesByColor:{Black:p.image||p.image_url||''},stockByColor:{Black:{S:p.stock||0,M:p.stock||0,L:p.stock||0,XL:p.stock||0,'2XL':p.stock||0,'3XL':p.stock||0,'4XL':p.stock||0,'5XL':p.stock||0,'6XL':p.stock||0}},features:[p.description||p.name],sold:0};});
+        if(parsed.length){products=parsed;products.sort((a,b)=>(b.sold||0)-(a.sold||0));renderGrid();renderBestSelling();renderQuick();return;}
+      }
+    }
+  }catch(e){}
+  products.sort((a,b)=>(b.sold||0)-(a.sold||0));
+  renderGrid();renderBestSelling();renderQuick();
+}
     if(r.ok){
       const d=await r.json();
       if(Array.isArray(d)&&d.length){
