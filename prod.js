@@ -1,7 +1,7 @@
 var editIndex=-1;
 var _R2Products=[];function getProducts(){return _R2Products}
 function saveProducts(list){_R2Products=list;return Promise.resolve(true)}
-var shopId=localStorage.getItem('regaliaShopId')||'anc_regalia'
+var shopId='anc_regalia';function loadProductsFromR2(){fetch("/api/products?shop_id=anc_regalia").then(function(r){return r.json()}).then(function(d){var arr=Array.isArray(d)?d:(d.products||[]);_R2Products=arr.map(function(p){return {id:String(p.id),name:p.name,price:Number(p.price||0),cat:p.category||'Cap',stock:Number(p.stock||0),desc:p.description||'',photo:p.image||p.image_url||'',status:'Live',live:true,featured:false,sold:0}});renderProducts()}).catch(function(){renderProducts()})}
 function renderProducts(){if(!window._R2Loaded){window._R2Loaded=true;loadProductsFromR2();return}
   try{
     var box=document.getElementById('view-prod');if(!box){return}
@@ -43,7 +43,7 @@ if(nm.endsWith('.html')||nm.endsWith('.htm')||nm.endsWith('.js')||nm.endsWith('.
 if(!file.type.startsWith('image/')){alert('Choose a photo image only.');f.value='';cb('');return}
 if(file.size>10*1024*1024){alert('Photo too big. Max 10MB.');f.value='';cb('');return}
 var img=new Image();var url=URL.createObjectURL(file);
-img.onload=function(){try{var maxW=1200;var w=img.naturalWidth;var h=img.naturalHeight;var s=Math.min(1,maxW/w);var nw=Math.round(w*s);var nh=Math.round(h*s);var c=document.createElement('canvas');c.width=nw;c.height=nh;var ctx=c.getContext('2d');ctx.drawImage(img,0,0,nw,nh);URL.revokeObjectURL(url);c.toBlob(async function(blob){try{var shopId=localStorage.getItem('regaliaShopId')||'regalia';var res=await fetch("https://regalia-upload.abdulndayi-kab-an.workers.dev/upload?shopId="+shopId,{method:'POST',headers:{'Content-Type':'image/jpeg'},body:blob});var j=await res.json();if(j.ok&&j.key){cb("https://regalia-upload.abdulndayi-kab-an.workers.dev/image/"+j.key)}else{cb(c.toDataURL('image/jpeg',0.75))}}catch(e){cb(c.toDataURL('image/jpeg',0.75))}},'image/jpeg',0.75)}catch(e){cb('')}};}catch(e){cb('')}};
+img.onload=function(){try{var maxW=1200;var w=img.naturalWidth;var h=img.naturalHeight;var s=Math.min(1,maxW/w);var nw=Math.round(w*s);var nh=Math.round(h*s);var c=document.createElement('canvas');c.width=nw;c.height=nh;var ctx=c.getContext('2d');ctx.drawImage(img,0,0,nw,nh);URL.revokeObjectURL(url);c.toBlob(async function(blob){try{var shopId='anc_regalia';var res=await fetch("https://regalia-upload.abdulndayi-kab-an.workers.dev/upload?shopId="+shopId,{method:'POST',headers:{'Content-Type':'image/jpeg'},body:blob});var j=await res.json();if(j.ok&&j.key){cb("https://regalia-upload.abdulndayi-kab-an.workers.dev/image/"+j.key)}else{cb(c.toDataURL('image/jpeg',0.75))}}catch(e){cb(c.toDataURL('image/jpeg',0.75))}},'image/jpeg',0.75)}catch(e){cb('')}};}catch(e){cb('')}};
 img.onerror=function(){URL.revokeObjectURL(url);alert('Could not read photo. Use JPG or PNG.');cb('')};
 img.src=url;
 }catch(e){cb('')}
@@ -56,7 +56,7 @@ function addProduct(){
       var list=getProducts();
       var cleanName=n.value.trim().replace(/[<>"']/g,'');var cleanDesc=(ds?ds.value:'').replace(/[<>"']/g,'');var item={id:'p'+Date.now()+Math.floor(Math.random()*1000),name:cleanName,price:Number(pr?pr.value||0:0),cat:cat?cat.value:'Cap',stock:st?parseInt(st.value||'0'):0,desc:cleanDesc,photo:photo,status:'Live',live:true,featured:false,sold:0,likes:0,visitors:0,viewing:0}
       if(editIndex>=0){var old=list[editIndex];if(!photo&&old.photo){item.photo=old.photo}item.featured=old.featured||false;item.sold=old.sold||0;item.likes=old.likes||0;item.visitors=old.visitors||0;item.viewing=0;list[editIndex]=item;editIndex=-1}else{list.push(item)}
-      fetch("/api/products",{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:item.name,price:item.price,category:item.cat,stock:item.stock,description:item.desc,image:item.photo,shop_id:localStorage.getItem('regaliaShopId')||'anc_regalia'})}).then(function(r){return r.json()}).then(function(saved){if(saved&&saved.id){item.id=String(saved.id)}loadProductsFromR2()});
+      fetch("/api/products",{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:item.name,price:item.price,category:item.cat,stock:item.stock,description:item.desc,image:item.photo,shop_id:'anc_regalia'})}).then(function(r){return r.json()}).then(function(saved){if(saved&&saved.id){item.id=String(saved.id)}loadProductsFromR2()});
       try{playDing()}catch(e){}
       var t=document.getElementById('saveToast');if(t){t.style.display='block';t.textContent='Product Live - '+item.name;setTimeout(function(){t.style.display='none'},2000)}
       renderProducts();
@@ -79,8 +79,8 @@ function cancelEdit(){editIndex=-1;renderProducts()}
 function toggleLive(i){try{var list=getProducts();var order=['Live','Draft','Out of Stock','Hidden','Archived'];var cur=list[i].status||(list[i].live===false?'Draft':'Live');var n=order.indexOf(cur);list[i].status=order[(n+1)%order.length];list[i].live=(list[i].status==='Live');saveProducts(list);renderProducts()}catch(e){}}function toggleFeatured(i){try{var list=getProducts();list[i].featured=!list[i].featured;saveProducts(list);renderProducts()}catch(e){}}
 function buyProduct(i){
   try{
-    var list=getProducts();var p=list[i];var whats=localStorage.getItem('regalia_whats')||'';
-    var msg='Hi, I want to buy '+p.name+' R'+p.price+' from '+(localStorage.getItem('regalia_shop')||'BAFYZON STYLE');
+    var whats='27731234567';
+var msg='Hi, I want to buy '+p.name+' R'+p.price+' from ANC REGALIA STYLE';
     if(whats){window.open('https://wa.me/'+whats.replace(/[^0-9]/g,'')+'?text='+encodeURIComponent(msg),'_blank')}else{alert('Add WhatsApp in Profile first, then Buy works')}
   }catch(e){}
 }
