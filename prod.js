@@ -56,7 +56,7 @@ function addProduct(){
       var list=getProducts();
       var cleanName=n.value.trim().replace(/[<>"']/g,'');var cleanDesc=(ds?ds.value:'').replace(/[<>"']/g,'');var item={id:'p'+Date.now()+Math.floor(Math.random()*1000),name:cleanName,price:Number(pr?pr.value||0:0),cat:cat?cat.value:'Cap',stock:st?parseInt(st.value||'0'):0,desc:cleanDesc,photo:photo,status:'Live',live:true,featured:false,sold:0,likes:0,visitors:0,viewing:0}
       if(editIndex>=0){var old=list[editIndex];if(!photo&&old.photo){item.photo=old.photo}item.featured=old.featured||false;item.sold=old.sold||0;item.likes=old.likes||0;item.visitors=old.visitors||0;item.viewing=0;list[editIndex]=item;editIndex=-1}else{list.push(item)}
-      saveProfetch("/api/products",{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:item.name,price:item.price,category:item.cat,stock:item.stock,description:item.desc,image:item.photo,shop_id:localStorage.getItem('regaliaShopId')||'regalia'})}).then(function(r){return r.json()}).then(function(saved){if(saved&&saved.id){item.id=String(saved.id)}loadProductsFromR2()});ducts(list);
+      fetch("/api/products",{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:item.name,price:item.price,category:item.cat,stock:item.stock,description:item.desc,image:item.photo,shop_id:localStorage.getItem('regaliaShopId')||'regalia'})}).then(function(r){return r.json()}).then(function(saved){if(saved&&saved.id){item.id=String(saved.id)}loadProductsFromR2()});
       try{playDing()}catch(e){}
       var t=document.getElementById('saveToast');if(t){t.style.display='block';t.textContent='Product Live - '+item.name;setTimeout(function(){t.style.display='none'},2000)}
       renderProducts();
